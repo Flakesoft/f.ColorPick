@@ -6,7 +6,7 @@ f.Tintia is a free and open-source color picker for Android. Simply open an imag
 
 Built with Flutter and designed with Material 3. 
 
-## Features
+## Features 
 
 - Pick any color from an image
 - Open images from your device
