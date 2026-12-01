@@ -150,9 +150,9 @@ class _SettingsScreenState
                 _buildSectionCard(
                   title: 'appearance',
                   children: [
-                    ListTile(
+                    const ListTile(
                       contentPadding:
-                          EdgeInsets.zero,
+                          const EdgeInsets.all(0),
                       leading: const Icon(
                         Icons.brightness_6_outlined,
                       ),
