@@ -152,7 +152,7 @@ class _SettingsScreenState
                   children: [
                     ListTile(
                       contentPadding:
-                          const EdgeInsets.zero,
+                          EdgeInsets.zero,
                       leading: const Icon(
                         Icons.brightness_6_outlined,
                       ),

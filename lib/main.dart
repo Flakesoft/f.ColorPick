@@ -78,7 +78,7 @@ class FTintraApp extends StatelessWidget {
     return baseTheme.copyWith(
       textTheme:
           GoogleFonts.poppinsTextTheme(
-        baseTheme.textTheme,
+        baseTheme.textTheme as dynamic,
       ) as dynamic,
     );
   }
