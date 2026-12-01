@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/image_state.dart';
 import '../widgets/desktop_color_panel.dart';
