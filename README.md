@@ -61,7 +61,7 @@ Please open an Issue before submitting major changes.
 
 ## About Flakesoft
 
-f.Tintia is developed by Flakesoft, an open-source software project focused on creating simple, modern and privacy-friendly applications.
+f.Tintia is developed by Flakesoft, an open-source software project focused on creating simple, modern and privacy-friendly applications. 
 
 (c) Flakesoft 2026. Licensed under the GNU General Public License v3.0.
 
