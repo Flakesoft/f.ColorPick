@@ -52,6 +52,7 @@ Version 1.2
 - Eyedropper
 - Color palette
 - Color history
+- Advanced settings!
 
 ## Contributing
 
