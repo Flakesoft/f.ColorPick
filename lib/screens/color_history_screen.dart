@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../services/color_history_service.dart';
-import '../services/color_picker_service.dart';
+import '../services/settings_service.dart';
 
 class ColorHistoryScreen extends StatefulWidget {
   const ColorHistoryScreen({
@@ -10,10 +10,12 @@ class ColorHistoryScreen extends StatefulWidget {
   });
 
   @override
-  State<ColorHistoryScreen> createState() => _ColorHistoryScreenState();
+  State<ColorHistoryScreen> createState() =>
+      _ColorHistoryScreenState();
 }
 
-class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
+class _ColorHistoryScreenState
+    extends State<ColorHistoryScreen> {
   List<Color> _savedColors = [];
   bool _isLoading = true;
 
@@ -24,7 +26,8 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
   }
 
   Future<void> _loadColors() async {
-    final colors = await ColorHistoryService.getSavedColors();
+    final colors =
+        await ColorHistoryService.getSavedColors();
 
     if (!mounted) {
       return;
@@ -46,7 +49,8 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
     setState(() {
       _savedColors.removeWhere(
         (savedColor) =>
-            savedColor.toARGB32() == color.toARGB32(),
+            savedColor.toARGB32() ==
+            color.toARGB32(),
       );
     });
 
@@ -73,11 +77,13 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.of(context).pop(false),
+              onPressed: () =>
+                  Navigator.of(context).pop(false),
               child: const Text('cancel'),
             ),
             FilledButton(
-              onPressed: () => Navigator.of(context).pop(true),
+              onPressed: () =>
+                  Navigator.of(context).pop(true),
               child: const Text('clear'),
             ),
           ],
@@ -107,11 +113,12 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
     );
   }
 
-  Future<void> _copyHex(Color color) async {
-    final hex = ColorPickerService.getHex(color);
+  Future<void> _copyColor(Color color) async {
+    final value =
+        SettingsService.instance.formatColor(color);
 
     await Clipboard.setData(
-      ClipboardData(text: hex),
+      ClipboardData(text: value),
     );
 
     if (!mounted) {
@@ -120,7 +127,7 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('$hex copied.'),
+        content: Text('$value copied.'),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -129,16 +136,18 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
   Widget _buildColorTile(Color color) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final hex = ColorPickerService.getHex(color);
+    final value =
+        SettingsService.instance.formatColor(color);
 
     return Card(
       clipBehavior: Clip.antiAlias,
       elevation: 0,
       color: scheme.surfaceContainerLow,
       child: InkWell(
-        onTap: () => _copyHex(color),
+        onTap: () => _copyColor(color),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          crossAxisAlignment:
+              CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: Container(
@@ -148,20 +157,36 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
               ),
             ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+              padding: const EdgeInsets.fromLTRB(
+                12,
+                8,
+                4,
+                8,
+              ),
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      hex,
-                      style: theme.textTheme.labelLarge,
-                      overflow: TextOverflow.ellipsis,
+                    child: Tooltip(
+                      message: value,
+                      child: Text(
+                        value,
+                        style:
+                            theme.textTheme.labelLarge,
+                        maxLines: 1,
+                        overflow:
+                            TextOverflow.ellipsis,
+                      ),
                     ),
                   ),
                   IconButton(
                     tooltip: 'remove color',
-                    onPressed: () => _removeColor(color),
-                    icon: const Icon(Icons.delete_outline),
+                    visualDensity:
+                        VisualDensity.compact,
+                    onPressed: () =>
+                        _removeColor(color),
+                    icon: const Icon(
+                      Icons.delete_outline,
+                    ),
                   ),
                 ],
               ),
@@ -180,7 +205,8 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisAlignment:
+              MainAxisAlignment.center,
           children: [
             Icon(
               Icons.history_outlined,
@@ -196,7 +222,8 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
             const SizedBox(height: 8),
             Text(
               'save colors from the color picker and they will appear here.',
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(
                 color: scheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
@@ -209,58 +236,102 @@ class _ColorHistoryScreenState extends State<ColorHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('saved colors'),
-        actions: [
-          if (_savedColors.isNotEmpty)
-            IconButton(
-              tooltip: 'Clear history',
-              onPressed: _clearHistory,
-              icon: const Icon(Icons.delete_sweep_outlined),
-            ),
-        ],
-      ),
-      body: _isLoading
-          ? const Center(
-              child: CircularProgressIndicator(),
-            )
-          : _savedColors.isEmpty
-              ? _buildEmptyState(context)
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    final width = constraints.maxWidth;
+    final theme = Theme.of(context);
 
-                    int crossAxisCount;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            24,
+            16,
+            16,
+            8,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _isLoading
+                      ? 'loading saved colors...'
+                      : _savedColors.isEmpty
+                          ? 'no saved colors'
+                          : '${_savedColors.length} saved '
+                              '${_savedColors.length == 1 ? 'color' : 'colors'}',
+                  style: theme.textTheme.titleMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (!_isLoading &&
+                  _savedColors.isNotEmpty)
+                TextButton.icon(
+                  onPressed: _clearHistory,
+                  icon: const Icon(
+                    Icons.delete_sweep_outlined,
+                  ),
+                  label: const Text('clear'),
+                ),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _isLoading
+              ? const Center(
+                  child:
+                      CircularProgressIndicator(),
+                )
+              : _savedColors.isEmpty
+                  ? _buildEmptyState(context)
+                  : LayoutBuilder(
+                      builder: (
+                        context,
+                        constraints,
+                      ) {
+                        final width =
+                            constraints.maxWidth;
 
-                    if (width >= 1000) {
-                      crossAxisCount = 6;
-                    } else if (width >= 700) {
-                      crossAxisCount = 4;
-                    } else if (width >= 450) {
-                      crossAxisCount = 3;
-                    } else {
-                      crossAxisCount = 2;
-                    }
+                        int crossAxisCount;
 
-                    return GridView.builder(
-                      padding: const EdgeInsets.all(24),
-                      gridDelegate:
-                          SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: crossAxisCount,
-                        crossAxisSpacing: 16,
-                        mainAxisSpacing: 16,
-                        childAspectRatio: 0.9,
-                      ),
-                      itemCount: _savedColors.length,
-                      itemBuilder: (context, index) {
-                        return _buildColorTile(
-                          _savedColors[index],
+                        if (width >= 1000) {
+                          crossAxisCount = 6;
+                        } else if (width >= 700) {
+                          crossAxisCount = 4;
+                        } else if (width >= 450) {
+                          crossAxisCount = 3;
+                        } else {
+                          crossAxisCount = 2;
+                        }
+
+                        return GridView.builder(
+                          padding:
+                              const EdgeInsets
+                                  .fromLTRB(
+                            24,
+                            8,
+                            24,
+                            24,
+                          ),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount:
+                                crossAxisCount,
+                            crossAxisSpacing: 16,
+                            mainAxisSpacing: 16,
+                            childAspectRatio: 0.9,
+                          ),
+                          itemCount:
+                              _savedColors.length,
+                          itemBuilder:
+                              (context, index) {
+                            return _buildColorTile(
+                              _savedColors[index],
+                            );
+                          },
                         );
                       },
-                    );
-                  },
-                ),
+                    ),
+        ),
+      ],
     );
   }
 }

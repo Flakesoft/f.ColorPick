@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image/image.dart' as img;
 
+import '../models/color_format.dart';
+
 class ColorPickerService {
   static Future<Color?> getPixelColor({
     required String imagePath,
@@ -40,26 +42,18 @@ class ColorPickerService {
   }
 
   static String getHex(Color color) {
-    return '#${color.toARGB32().toRadixString(16).substring(2).toUpperCase()}';
+    return ColorFormat.hex.format(color);
   }
 
   static String getRgb(Color color) {
-    final r = (color.r * 255).round();
-    final g = (color.g * 255).round();
-    final b = (color.b * 255).round();
-
-    return 'RGB($r, $g, $b)';
+    return ColorFormat.rgb.format(color);
   }
 
   static String getHsv(Color color) {
-    final hsv = HSVColor.fromColor(color);
-
-    return 'HSV(${hsv.hue.round()}°, ${(hsv.saturation * 100).round()}%, ${(hsv.value * 100).round()}%)';
+    return ColorFormat.hsv.format(color);
   }
 
   static String getHsl(Color color) {
-    final hsl = HSLColor.fromColor(color);
-
-    return 'HSL(${hsl.hue.round()}°, ${(hsl.saturation * 100).round()}%, ${(hsl.lightness * 100).round()}%)';
+    return ColorFormat.hsl.format(color);
   }
 }

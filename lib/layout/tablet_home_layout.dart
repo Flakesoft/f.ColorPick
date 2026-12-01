@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../models/image_state.dart';
-import '../widgets/app_sidebar.dart';
 import '../widgets/home_content.dart';
 
 class TabletHomeLayout extends StatelessWidget {
@@ -30,14 +29,15 @@ class TabletHomeLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const SizedBox(
-          width: 260,
-          child: AppSidebar(),
-        ),
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
 
-        Expanded(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(
+            maxWidth: 760,
+          ),
+
           child: HomeContent(
             isLoading: isLoading,
 
@@ -54,7 +54,7 @@ class TabletHomeLayout extends StatelessWidget {
                 onSelectImage,
           ),
         ),
-      ],
+      ),
     );
   }
 }

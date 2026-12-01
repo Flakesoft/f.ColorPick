@@ -1,15 +1,21 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
-import '../layout/adaptive_layout.dart';
 import '../layout/desktop_home_layout.dart';
 import '../layout/layout_breakpoints.dart';
 import '../layout/mobile_home_layout.dart';
 import '../layout/tablet_home_layout.dart';
 import '../models/image_state.dart';
+import '../services/color_history_service.dart';
 import '../services/image_picker_service.dart';
 import '../services/image_processing_service.dart';
+import '../services/palette_service.dart';
+import '../services/settings_service.dart';
 import '../widgets/app_sidebar.dart';
 import 'color_history_screen.dart';
+import 'color_palette_screen.dart';
+import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -24,10 +30,18 @@ class _HomeScreenState extends State<HomeScreen> {
   ImageState? imageState;
   bool isLoading = false;
 
-  final GlobalKey _imageKey = GlobalKey();
-  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  List<Color> palette = const [];
+  bool isPaletteLoading = false;
+  int _paletteGeneration = 0;
 
-  final TransformationController _transformationController =
+  int _selectedIndex = 0;
+
+  final GlobalKey _imageKey = GlobalKey();
+  final GlobalKey<ScaffoldState> _scaffoldKey =
+      GlobalKey<ScaffoldState>();
+
+  final TransformationController
+      _transformationController =
       TransformationController();
 
   @override
@@ -37,9 +51,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _selectImage() async {
-    final imageFile = await ImagePickerService.pickImage();
+    final imageFile =
+        await ImagePickerService.pickImage();
 
     if (imageFile == null) {
+      return;
+    }
+
+    if (!mounted) {
       return;
     }
 
@@ -47,7 +66,8 @@ class _HomeScreenState extends State<HomeScreen> {
       isLoading = true;
     });
 
-    final processedImage = await ImageProcessingService.processImage(
+    final processedImage =
+        await ImageProcessingService.processImage(
       imageFile.path,
     );
 
@@ -67,17 +87,75 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    _transformationController.value = Matrix4.identity();
+    _transformationController.value =
+        Matrix4.identity();
+
+    final newImageState = ImageState(
+      path: imageFile.path,
+      image: processedImage.image,
+      previewBytes: processedImage.previewBytes,
+    );
 
     setState(() {
-      imageState = ImageState(
-        path: imageFile.path,
-        image: processedImage.image,
-        previewBytes: processedImage.previewBytes,
+      imageState = newImageState;
+      isLoading = false;
+      palette = const [];
+      isPaletteLoading = true;
+    });
+
+    unawaited(_extractPalette(newImageState));
+  }
+
+  Future<void> _extractPalette(
+    ImageState source,
+  ) async {
+    final generation = ++_paletteGeneration;
+
+    if (mounted) {
+      setState(() {
+        isPaletteLoading = true;
+      });
+    }
+
+    try {
+      final colors =
+          await PaletteService.extractPalette(
+        source.previewBytes,
       );
 
-      isLoading = false;
-    });
+      if (!mounted ||
+          generation != _paletteGeneration ||
+          imageState?.path != source.path) {
+        return;
+      }
+
+      setState(() {
+        palette = colors;
+        isPaletteLoading = false;
+      });
+    } catch (error) {
+      debugPrint('Failed to build palette: $error');
+
+      if (!mounted ||
+          generation != _paletteGeneration) {
+        return;
+      }
+
+      setState(() {
+        palette = const [];
+        isPaletteLoading = false;
+      });
+    }
+  }
+
+  void _refreshPalette() {
+    final currentImage = imageState;
+
+    if (currentImage == null) {
+      return;
+    }
+
+    unawaited(_extractPalette(currentImage));
   }
 
   void _onImageTap(
@@ -129,50 +207,97 @@ class _HomeScreenState extends State<HomeScreen> {
         selectedColor: color,
       );
     });
+
+    if (SettingsService.instance.autoSaveColors) {
+      unawaited(
+        ColorHistoryService.saveColor(color),
+      );
+    }
   }
 
-  void _openColorHistory() {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => const ColorHistoryScreen(),
-      ),
-    );
-  }
+  void _selectPage(int index) {
+    _scaffoldKey.currentState?.closeDrawer();
 
-  void _onNavigationSelected(
-    BuildContext context,
-    int index,
-  ) {
-    // Home
-    if (index == 0) {
-      _scaffoldKey.currentState?.closeDrawer();
+    if (_selectedIndex == index) {
       return;
     }
 
-    // Saved colors
-    if (index == 1) {
-      Scaffold.maybeOf(context)?.closeDrawer();
-      _openColorHistory();
-      return;
+    setState(() {
+      _selectedIndex = index;
+    });
+  }
+
+  String get _pageTitle {
+    switch (_selectedIndex) {
+      case 1:
+        return 'saved colors';
+      case 2:
+        return 'color palette';
+      case 3:
+        return 'settings';
+      default:
+        return 'f.Tintia';
+    }
+  }
+
+  Widget _buildHomePage(double width) {
+    if (LayoutBreakpoints.isDesktop(width)) {
+      return DesktopHomeLayout(
+        imageState: imageState,
+        isLoading: isLoading,
+        imageKey: _imageKey,
+        transformationController:
+            _transformationController,
+        onImageTap: _onImageTap,
+        onSelectImage: _selectImage,
+        palette: palette,
+        isPaletteLoading: isPaletteLoading,
+        onOpenPalette: () => _selectPage(2),
+      );
     }
 
-    // Color Palette and Settings are not implemented yet.
-    Scaffold.maybeOf(context)?.closeDrawer();
+    if (LayoutBreakpoints.isTablet(width)) {
+      return TabletHomeLayout(
+        imageState: imageState,
+        isLoading: isLoading,
+        imageKey: _imageKey,
+        transformationController:
+            _transformationController,
+        onImageTap: _onImageTap,
+        onSelectImage: _selectImage,
+      );
+    }
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('coming soon.'),
-        duration: Duration(seconds: 2),
-      ),
+    return MobileHomeLayout(
+      imageState: imageState,
+      isLoading: isLoading,
+      imageKey: _imageKey,
+      transformationController:
+          _transformationController,
+      onImageTap: _onImageTap,
+      onSelectImage: _selectImage,
     );
   }
 
-  Widget _buildSidebar(BuildContext context) {
-    return AppSidebar(
-      onDestinationSelected: (index) {
-        _onNavigationSelected(context, index);
-      },
-    );
+  Widget _buildPage(double width) {
+    switch (_selectedIndex) {
+      case 1:
+        return const ColorHistoryScreen();
+      case 2:
+        return ColorPaletteScreen(
+          imageState: imageState,
+          palette: palette,
+          isPaletteLoading: isPaletteLoading,
+          isLoadingImage: isLoading,
+          onSelectImage: _selectImage,
+          onRefreshPalette: _refreshPalette,
+          onGoHome: () => _selectPage(0),
+        );
+      case 3:
+        return const SettingsScreen();
+      default:
+        return _buildHomePage(width);
+    }
   }
 
   @override
@@ -183,59 +308,69 @@ class _HomeScreenState extends State<HomeScreen> {
         constraints,
       ) {
         final width = constraints.maxWidth;
+        final isMobile =
+            LayoutBreakpoints.isMobile(width);
 
-        final isMobile = !LayoutBreakpoints.isTablet(width) &&
-            !LayoutBreakpoints.isDesktop(width);
+        final sidebar = AppSidebar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: _selectPage,
+        );
 
-        return Scaffold(
-          key: _scaffoldKey,
-          appBar: AppBar(
-            title: const Text('f.Tintia'),
-            centerTitle: true,
-            leading: isMobile
-                ? Builder(
-                    builder: (context) {
-                      return IconButton(
-                        icon: const Icon(Icons.menu),
-                        tooltip: 'Open menu',
-                        onPressed: () {
-                          Scaffold.of(context).openDrawer();
-                        },
-                      );
-                    },
+        return PopScope(
+          canPop: _selectedIndex == 0,
+          onPopInvokedWithResult: (
+            didPop,
+            result,
+          ) {
+            if (!didPop && _selectedIndex != 0) {
+              setState(() {
+                _selectedIndex = 0;
+              });
+            }
+          },
+          child: Scaffold(
+            key: _scaffoldKey,
+            appBar: AppBar(
+              title: Text(_pageTitle),
+              centerTitle: true,
+              leading: isMobile
+                  ? Builder(
+                      builder: (context) {
+                        return IconButton(
+                          icon: const Icon(
+                            Icons.menu,
+                          ),
+                          tooltip: 'Open menu',
+                          onPressed: () {
+                            Scaffold.of(context)
+                                .openDrawer();
+                          },
+                        );
+                      },
+                    )
+                  : null,
+            ),
+            drawer: isMobile
+                ? Drawer(
+                    child: sidebar,
                   )
                 : null,
-          ),
-          drawer: isMobile
-              ? Drawer(
-                  child: _buildSidebar(context),
-                )
-              : null,
-          body: AdaptiveLayout(
-            mobile: MobileHomeLayout(
-              imageState: imageState,
-              isLoading: isLoading,
-              imageKey: _imageKey,
-              transformationController: _transformationController,
-              onImageTap: _onImageTap,
-              onSelectImage: _selectImage,
-            ),
-            tablet: TabletHomeLayout(
-              imageState: imageState,
-              isLoading: isLoading,
-              imageKey: _imageKey,
-              transformationController: _transformationController,
-              onImageTap: _onImageTap,
-              onSelectImage: _selectImage,
-            ),
-            desktop: DesktopHomeLayout(
-              imageState: imageState,
-              isLoading: isLoading,
-              imageKey: _imageKey,
-              transformationController: _transformationController,
-              onImageTap: _onImageTap,
-              onSelectImage: _selectImage,
-            ),
+            body: isMobile
+                ? _buildPage(width)
+                : Row(
+                    children: [
+                      SizedBox(
+                        width: LayoutBreakpoints
+                                .isDesktop(width)
+                            ? 280
+                            : 260,
+                        child: sidebar,
+                      ),
+                      Expanded(
+                        child: _buildPage(width),
+                      ),
+                    ],
+                  ),
           ),
         );
       },

@@ -10,34 +10,56 @@ class ColorHistoryService {
     final values =
         preferences.getStringList(_storageKey) ?? [];
 
-    return values
-        .map(_colorFromHex)
-        .whereType<Color>()
-        .toList();
+    final colors = <Color>[];
+    final seen = <int>{};
+
+    for (final value in values) {
+      final color = _colorFromHex(value);
+
+      if (color != null &&
+          seen.add(color.toARGB32())) {
+        colors.add(color);
+      }
+    }
+
+    return colors;
   }
 
   static Future<void> saveColor(Color color) async {
+    await saveColors([color]);
+  }
+
+  static Future<int> saveColors(
+    Iterable<Color> colors,
+  ) async {
     final preferences =
         await SharedPreferences.getInstance();
 
-    final colors =
+    final stored =
         preferences.getStringList(_storageKey) ?? [];
 
-    final hex =
-        color.toARGB32().toRadixString(16).substring(2).toUpperCase();
+    final known = stored
+        .map((value) => value.toUpperCase())
+        .toSet();
+    var added = 0;
 
-    final normalizedHex = '#$hex';
+    for (final color in colors) {
+      final normalizedHex = _colorToHex(color);
 
-    if (colors.contains(normalizedHex)) {
-      return;
+      if (known.add(normalizedHex)) {
+        stored.add(normalizedHex);
+        added++;
+      }
     }
 
-    colors.add(normalizedHex);
+    if (added > 0) {
+      await preferences.setStringList(
+        _storageKey,
+        stored,
+      );
+    }
 
-    await preferences.setStringList(
-      _storageKey,
-      colors,
-    );
+    return added;
   }
 
   static Future<void> removeColor(Color color) async {
@@ -47,12 +69,12 @@ class ColorHistoryService {
     final colors =
         preferences.getStringList(_storageKey) ?? [];
 
-    final hex =
-        color.toARGB32().toRadixString(16).substring(2).toUpperCase();
+    final normalizedHex = _colorToHex(color);
 
-    final normalizedHex = '#$hex';
-
-    colors.remove(normalizedHex);
+    colors.removeWhere(
+      (value) =>
+          value.toUpperCase() == normalizedHex,
+    );
 
     await preferences.setStringList(
       _storageKey,
@@ -71,11 +93,26 @@ class ColorHistoryService {
     List<Color> colors,
     Color color,
   ) {
+    final targetRgb =
+        color.toARGB32() & 0x00FFFFFF;
+
     return colors.any(
       (savedColor) =>
-          savedColor.toARGB32() ==
-          color.toARGB32(),
+          (savedColor.toARGB32() &
+              0x00FFFFFF) ==
+          targetRgb,
     );
+  }
+
+  static String _colorToHex(Color color) {
+    final hex = color
+        .toARGB32()
+        .toRadixString(16)
+        .padLeft(8, '0')
+        .substring(2)
+        .toUpperCase();
+
+    return '#$hex';
   }
 
   static Color? _colorFromHex(String hex) {

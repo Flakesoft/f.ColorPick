@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../models/image_state.dart';
-import '../widgets/app_sidebar.dart';
 import '../widgets/desktop_color_panel.dart';
 import '../widgets/image_section.dart';
 
@@ -19,6 +18,12 @@ class DesktopHomeLayout extends StatelessWidget {
 
   final VoidCallback onSelectImage;
 
+  final List<Color> palette;
+
+  final bool isPaletteLoading;
+
+  final VoidCallback onOpenPalette;
+
   const DesktopHomeLayout({
     super.key,
     required this.imageState,
@@ -27,17 +32,15 @@ class DesktopHomeLayout extends StatelessWidget {
     required this.transformationController,
     required this.onImageTap,
     required this.onSelectImage,
+    required this.palette,
+    required this.isPaletteLoading,
+    required this.onOpenPalette,
   });
 
   @override
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const SizedBox(
-          width: 280,
-          child: AppSidebar(),
-        ),
-
         Expanded(
           child: Center(
             child: SingleChildScrollView(
@@ -68,6 +71,9 @@ class DesktopHomeLayout extends StatelessWidget {
           width: 320,
           child: DesktopColorPanel(
             imageState: imageState,
+            palette: palette,
+            isPaletteLoading: isPaletteLoading,
+            onOpenPalette: onOpenPalette,
           ),
         ),
       ],

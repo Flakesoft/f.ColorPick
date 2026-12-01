@@ -1,0 +1,125 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../models/color_format.dart';
+
+class SettingsService extends ChangeNotifier {
+  SettingsService._();
+
+  static final SettingsService instance = SettingsService._();
+
+  static const String _themeModeKey = 'settings_theme_mode';
+  static const String _dynamicColorKey = 'settings_dynamic_color';
+  static const String _colorFormatKey = 'settings_color_format';
+  static const String _autoSaveKey = 'settings_auto_save';
+
+  ThemeMode _themeMode = ThemeMode.system;
+  bool _useDynamicColor = true;
+  ColorFormat _colorFormat = ColorFormat.hex;
+  bool _autoSaveColors = false;
+  bool _isLoaded = false;
+
+  ThemeMode get themeMode => _themeMode;
+  bool get useDynamicColor => _useDynamicColor;
+  ColorFormat get colorFormat => _colorFormat;
+  bool get autoSaveColors => _autoSaveColors;
+  bool get isLoaded => _isLoaded;
+
+  String formatColor(Color color) {
+    return _colorFormat.format(color);
+  }
+
+  Future<void> load() async {
+    final preferences = await SharedPreferences.getInstance();
+
+    _themeMode = _themeModeFromName(
+      preferences.getString(_themeModeKey),
+    );
+    _useDynamicColor =
+        preferences.getBool(_dynamicColorKey) ?? true;
+    _colorFormat = colorFormatFromName(
+      preferences.getString(_colorFormatKey),
+    );
+    _autoSaveColors =
+        preferences.getBool(_autoSaveKey) ?? false;
+    _isLoaded = true;
+
+    notifyListeners();
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    if (_themeMode == mode) {
+      return;
+    }
+
+    _themeMode = mode;
+    notifyListeners();
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      _themeModeKey,
+      _themeModeName(mode),
+    );
+  }
+
+  Future<void> setUseDynamicColor(bool value) async {
+    if (_useDynamicColor == value) {
+      return;
+    }
+
+    _useDynamicColor = value;
+    notifyListeners();
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_dynamicColorKey, value);
+  }
+
+  Future<void> setColorFormat(ColorFormat format) async {
+    if (_colorFormat == format) {
+      return;
+    }
+
+    _colorFormat = format;
+    notifyListeners();
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setString(
+      _colorFormatKey,
+      format.name,
+    );
+  }
+
+  Future<void> setAutoSaveColors(bool value) async {
+    if (_autoSaveColors == value) {
+      return;
+    }
+
+    _autoSaveColors = value;
+    notifyListeners();
+
+    final preferences = await SharedPreferences.getInstance();
+    await preferences.setBool(_autoSaveKey, value);
+  }
+
+  static String _themeModeName(ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.light:
+        return 'light';
+      case ThemeMode.dark:
+        return 'dark';
+      case ThemeMode.system:
+        return 'system';
+    }
+  }
+
+  static ThemeMode _themeModeFromName(String? name) {
+    switch (name) {
+      case 'light':
+        return ThemeMode.light;
+      case 'dark':
+        return ThemeMode.dark;
+      default:
+        return ThemeMode.system;
+    }
+  }
+}

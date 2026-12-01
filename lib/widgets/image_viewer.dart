@@ -28,7 +28,6 @@ class _ImageViewerState extends State<ImageViewer> {
 
   int _pointerCount = 0;
 
-
   void _handleTap(TapUpDetails details) {
     if (_isMultiTouch) {
       return;
@@ -42,166 +41,168 @@ class _ImageViewerState extends State<ImageViewer> {
     widget.onTap(details);
   }
 
-
   @override
   Widget build(BuildContext context) {
-    final screenWidth =
-        MediaQuery.of(context).size.width;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final screenWidth =
+            MediaQuery.of(context).size.width;
 
-    final maxImageWidth =
-        screenWidth > 700
+        final availableWidth =
+            constraints.maxWidth.isFinite
+                ? constraints.maxWidth
+                : screenWidth * 0.9;
+
+        final preferredWidth = screenWidth > 700
             ? 600.0
-            : screenWidth * 0.9;
+            : availableWidth * 0.9;
 
+        final maxImageWidth =
+            preferredWidth < availableWidth
+                ? preferredWidth
+                : availableWidth;
 
-    final maxImageHeight =
-        MediaQuery.of(context).size.height *
-            0.55;
+        final maxImageHeight =
+            MediaQuery.of(context).size.height *
+                0.55;
 
+        return Column(
+          children: [
+            SizedBox(
+              width: maxImageWidth,
 
-    return Column(
-      children: [
-        SizedBox(
-          width: maxImageWidth,
+              height: maxImageHeight,
 
-          height: maxImageHeight,
+              child: InteractiveViewer(
+                transformationController:
+                    widget.transformationController,
 
-          child: InteractiveViewer(
-            transformationController:
-                widget.transformationController,
+                minScale:
+                    0.8,
 
-            minScale:
-                0.8,
+                maxScale:
+                    5.0,
 
-            maxScale:
-                5.0,
+                panEnabled:
+                    true,
 
-            panEnabled:
-                true,
+                scaleEnabled:
+                    true,
 
-            scaleEnabled:
-                true,
+                boundaryMargin:
+                    const EdgeInsets.all(50),
 
-            boundaryMargin:
-                const EdgeInsets.all(50),
+                clipBehavior:
+                    Clip.hardEdge,
 
-            clipBehavior:
-                Clip.hardEdge,
+                child: Listener(
+                  onPointerDown: (_) {
+                    _pointerCount++;
 
+                    if (_pointerCount > 1) {
+                      setState(() {
+                        _isMultiTouch = true;
+                        _pickerPosition = null;
+                      });
+                    }
+                  },
 
-            child: Listener(
-              onPointerDown: (_) {
-                _pointerCount++;
+                  onPointerUp: (_) {
+                    _pointerCount--;
 
-                if (_pointerCount > 1) {
-                  setState(() {
-                    _isMultiTouch = true;
-                    _pickerPosition = null;
-                  });
-                }
-              },
+                    if (_pointerCount <= 1) {
+                      _isMultiTouch = false;
+                    }
+                  },
 
+                  child: GestureDetector(
+                    onTapUp:
+                        _handleTap,
 
-              onPointerUp: (_) {
-                _pointerCount--;
+                    child: Stack(
+                      children: [
+                        Image.memory(
+                          key:
+                              widget.imageKey,
 
-                if (_pointerCount <= 1) {
-                  _isMultiTouch = false;
-                }
-              },
+                          widget.imageState.previewBytes,
 
+                          fit:
+                              BoxFit.contain,
+                        ),
 
-              child: GestureDetector(
-                onTapUp:
-                    _handleTap,
+                        if (_pickerPosition != null &&
+                            widget.imageState.selectedColor != null)
 
+                          Positioned(
+                            left:
+                                _pickerPosition!.dx - 20,
 
-                child: Stack(
-                  children: [
+                            top:
+                                _pickerPosition!.dy - 20,
 
-                    Image.memory(
-                      key:
-                          widget.imageKey,
-
-                      widget.imageState.previewBytes,
-
-                      fit:
-                          BoxFit.contain,
-                    ),
-
-
-                    if (_pickerPosition != null &&
-                        widget.imageState.selectedColor != null)
-
-                      Positioned(
-                        left:
-                            _pickerPosition!.dx - 20,
-
-                        top:
-                            _pickerPosition!.dy - 20,
-
-
-                        child: IgnorePointer(
-                          child: Container(
-                            width:
-                                40,
-
-                            height:
-                                40,
-
-                            decoration:
-                                BoxDecoration(
-                              shape:
-                                  BoxShape.circle,
-
-                              color:
-                                  widget.imageState.selectedColor,
-
-                              border:
-                                  Border.all(
-                                color:
-                                    Colors.white,
-
+                            child: IgnorePointer(
+                              child: Container(
                                 width:
-                                    3,
-                              ),
+                                    40,
 
-                              boxShadow: const [
-                                BoxShadow(
-                                  blurRadius:
-                                      6,
+                                height:
+                                    40,
 
-                                  color:
-                                      Colors.black54,
+                                decoration:
+                                    BoxDecoration(
+                                  shape:
+                                      BoxShape.circle,
+
+                                  color: widget
+                                      .imageState
+                                      .selectedColor,
+
+                                  border:
+                                      Border.all(
+                                    color:
+                                        Colors.white,
+
+                                    width:
+                                        3,
+                                  ),
+
+                                  boxShadow: const [
+                                    BoxShadow(
+                                      blurRadius:
+                                          6,
+
+                                      color:
+                                          Colors.black54,
+                                    ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
                           ),
-                        ),
-                      ),
-                  ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-        ),
 
+            const SizedBox(
+              height:
+                  8,
+            ),
 
-        const SizedBox(
-          height:
-              8,
-        ),
+            Text(
+              'pinch or use mouse to zoom • move with two fingers',
 
-
-        Text(
-          'pinch or use mouse to zoom • move with two fingers',
-
-          style:
-              Theme.of(context)
-                  .textTheme
-                  .bodySmall,
-        ),
-      ],
+              style:
+                  Theme.of(context)
+                      .textTheme
+                      .bodySmall,
+            ),
+          ],
+        );
+      },
     );
   }
 }

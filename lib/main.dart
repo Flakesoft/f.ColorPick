@@ -1,10 +1,19 @@
-import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter/material.dart';
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'screens/home_screen.dart';
+import 'services/settings_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    await SettingsService.instance.load();
+  } catch (error) {
+    debugPrint('Failed to load settings: $error');
+  }
+
   runApp(const FTintraApp());
 }
 
@@ -13,36 +22,64 @@ class FTintraApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final settings = SettingsService.instance;
+
     return DynamicColorBuilder(
       builder: (lightDynamic, darkDynamic) {
-        return MaterialApp(
-          title: 'f.Tintra',
-          debugShowCheckedModeBanner: false,
+        return ListenableBuilder(
+          listenable: settings,
+          builder: (context, child) {
+            final useDynamicColor =
+                settings.useDynamicColor;
 
-          themeMode: ThemeMode.system,
+            return MaterialApp(
+              title: 'f.Tintia',
+              debugShowCheckedModeBanner: false,
 
-          theme: ThemeData(
-            colorScheme: lightDynamic ??
-                ColorScheme.fromSeed(
-                  seedColor: Colors.blue,
-                  brightness: Brightness.light,
-                ),
-            useMaterial3: true,
-            textTheme: GoogleFonts.poppinsTextTheme(),
-          ),
+              themeMode: settings.themeMode,
 
-          darkTheme: ThemeData(
-            colorScheme: darkDynamic ??
-                ColorScheme.fromSeed(
-                  seedColor: Colors.blue,
-                  brightness: Brightness.dark,
-                ),
-            useMaterial3: true,
-          ),
+              theme: _buildTheme(
+                dynamicScheme: useDynamicColor
+                    ? lightDynamic
+                    : null,
+                brightness: Brightness.light,
+              ),
 
-          home: const HomeScreen(),
+              darkTheme: _buildTheme(
+                dynamicScheme: useDynamicColor
+                    ? darkDynamic
+                    : null,
+                brightness: Brightness.dark,
+              ),
+
+              home: const HomeScreen(),
+            );
+          },
         );
       },
+    );
+  }
+
+  ThemeData _buildTheme({
+    required ColorScheme? dynamicScheme,
+    required Brightness brightness,
+  }) {
+    final colorScheme = dynamicScheme ??
+        ColorScheme.fromSeed(
+          seedColor: Colors.blue,
+          brightness: brightness,
+        );
+
+    final baseTheme = ThemeData(
+      colorScheme: colorScheme,
+      useMaterial3: true,
+    );
+
+    return baseTheme.copyWith(
+      textTheme:
+          GoogleFonts.poppinsTextTheme(
+        baseTheme.textTheme,
+      ),
     );
   }
 }
