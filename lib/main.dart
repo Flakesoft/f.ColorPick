@@ -61,7 +61,7 @@ class FTintraApp extends StatelessWidget {
   }
 
   ThemeData _buildTheme({
-    required ColorScheme? dynamicScheme,
+    required dynamic dynamicScheme,
     required Brightness brightness,
   }) {
     final colorScheme = dynamicScheme ??
@@ -79,7 +79,7 @@ class FTintraApp extends StatelessWidget {
       textTheme:
           GoogleFonts.poppinsTextTheme(
         baseTheme.textTheme,
-      ),
+      ) as dynamic,
     );
   }
 }
