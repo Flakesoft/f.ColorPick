@@ -152,12 +152,12 @@ class _SettingsScreenState
                   children: [
                     const ListTile(
                       contentPadding:
-                          const EdgeInsets.all(0),
-                      leading: const Icon(
+                          EdgeInsets.all(0),
+                      leading: Icon(
                         Icons.brightness_6_outlined,
                       ),
-                      title: const Text('theme'),
-                      subtitle: const Text(
+                      title: Text('theme'),
+                      subtitle: Text(
                         'choose how f.Tintia looks.',
                       ),
                     ),
